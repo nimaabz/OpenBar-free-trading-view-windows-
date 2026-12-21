@@ -5,12 +5,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-
 )
 
 // apiIndicator is one configured indicator on the active chart.
 type apiIndicator struct {
-	ID       int64           `json:"id"`
+	ID       int64          `json:"id"`
 	Key      string          `json:"key"`
 	Name     string          `json:"name"`
 	Params   []float64        `json:"params"`
@@ -20,13 +19,13 @@ type apiIndicator struct {
 	Broken   string          `json:"broken,omitempty"`
 	Error    string          `json:"error,omitempty"`
 	Ready    bool            `json:"ready"`
-	Outputs  []apiIndOutput  `json:"outputs"`
+	Outputs  []apiIndOutput `json:"outputs"`
 }
 
 type apiIndOutput struct {
-	Index  int            `json:"index"`
+	Index  int           `json:"index"`
 	Name   string         `json:"name"`
-	Values []apiIndValue  `json:"values"`
+	Values []apiIndValue `json:"values"`
 }
 
 type apiIndValue struct {
@@ -39,7 +38,7 @@ type apiIndicators struct {
 	Symbol     string         `json:"symbol"`
 	Interval   string         `json:"interval"`
 	BarCount   int            `json:"barCount"`
-	From       int             `json:"from"`
+	From       int            `json:"from"`
 	To         int             `json:"to"`
 	Indicators []apiIndicator `json:"indicators"`
 }
@@ -115,7 +114,7 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 				item := apiIndicator{
 					ID: ind.ID, Key: ind.Kind, Name: k.short,
 					Params: append([]float64(nil), ind.Params...), Source: ind.Source,
-					Offset: ind.shift(), Hidden: ind.Hidden,
+					Offset: ind.shift(), Hidden: ind.Hidden || ind.hiddenOnInterval(cl.interval),
 					Outputs: make([]apiIndOutput, 0, len(k.plots)),
 				}
 				if k.broken != "" {
