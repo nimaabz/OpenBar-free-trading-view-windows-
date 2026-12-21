@@ -121,11 +121,36 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 				if k.broken != "" {
 					item.Broken = k.broken
 				}
-				// VPVR is calculated from the visible range rather than stored
-				// as a per-bar series. It is exposed separately in a later
-				// extension; never call seriesFor for its nil calc function.
+				// VPVR is a visible-range profile, not a per-bar series.
 				if k.key == "vpvr" {
-					item.Error = "VPVR uses a visible-range profile, not a per-bar series"
+					if profileFrom, profileTo, ok := a.visibleSpan(); ok {
+						profile := a.vpvrProfile(ind, profileFrom, profileTo)
+						if len(profile.Bins) > 0 && n > 0 {
+							item.Ready = true
+							last := apiIndValue{Index: n - 1, Time: chartBars[n-1].T}
+							rows := []struct {
+								name string
+								value float64
+							}{{"POC", profile.POC}}
+							_, _, _, showVA := vpvrParams(ind)
+							if showVA {
+								rows = append(rows, struct {
+									name string
+									value float64
+								}{"VAH", profile.VAH}, struct {
+									name string
+									value float64
+								}{"VAL", profile.VAL})
+							}
+							for j, row := range rows {
+								value := last
+								value.Value = apiNumber(row.value)
+								item.Outputs = append(item.Outputs, apiIndOutput{
+									Index: j, Name: row.name, Values: []apiIndValue{value},
+								})
+							}
+						}
+					}
 					resp.Indicators = append(resp.Indicators, item)
 					continue
 				}
