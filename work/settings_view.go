@@ -668,7 +668,7 @@ func (a *application) apiPage(t *ui.Theme, k palette) {
 	section(t, "可用接口")
 	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(noteW), s.Padding(10, 12), s.Gap(8), s.Radius(6), s.Background(k.field)).Children(func() {
 		for _, g := range []struct{ method, paths string }{
-			{"GET", "/api/state  /api/bars  /api/export.csv  /api/snapshot.png  /api/notes"},
+			{"GET", "/api/state  /api/bars  /api/indicators  /api/export.csv  /api/snapshot.png  /api/notes"},
 			{"POST", "/api/chart  /api/alert  /api/drawing  /api/notes"},
 			{"MCP", "POST /mcp"},
 		} {
