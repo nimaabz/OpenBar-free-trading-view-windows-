@@ -146,6 +146,7 @@ func (a *application) startLocalAPIOn(addr string) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", a.handleAPIState)
 	mux.HandleFunc("/api/bars", a.handleAPIBars)
+mux.HandleFunc("/api/indicators", a.handleAPIIndicators)
 	mux.HandleFunc("/api/export.csv", a.handleAPIExportCSV)
 	mux.HandleFunc("/api/snapshot.png", a.handleAPISnapshot)
 	mux.HandleFunc("/api/chart", a.handleAPIChart)
