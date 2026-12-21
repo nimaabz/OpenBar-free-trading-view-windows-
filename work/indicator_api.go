@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"candle/pine"
 )
 
 // apiIndicator is one configured indicator on the active chart.
@@ -93,9 +92,7 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 	if err := a.callMain(r.Context(), func() {
 		cl := a.activeCell()
 		a.on(cl, func() {
-			bars := a.displayBars()
-			// displayBars also returns a brick size; the bars are the exact
-			// sequence seriesFor calculates against.
+			// Use the same display bars that seriesFor calculates against.
 			chartBars, _ := a.displayBars()
 			n := len(chartBars)
 			from, to := max(0, n-1), n
@@ -106,7 +103,6 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 				Symbol: cl.symbol, Interval: cl.interval, BarCount: n,
 				From: from, To: to, Indicators: make([]apiIndicator, 0, len(a.indicators)),
 			}
-			_ = bars
 			for i := range a.indicators {
 				ind := &a.indicators[i]
 				if !includeHidden && (ind.Hidden || ind.hiddenOnInterval(cl.interval)) {
@@ -169,6 +165,3 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 	writeAPIJSON(w, http.StatusOK, resp)
 }
 
-// Keep the Pine import explicit here: the API reports runtime errors without
-// changing or suppressing the script's normal error handling.
-var _ *pine.Machine
