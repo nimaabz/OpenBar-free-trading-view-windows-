@@ -202,8 +202,13 @@ func TestLocalAPIEndToEnd(t *testing.T) {
 	if gotIndicator.Key != "ma" || !gotIndicator.Ready || len(gotIndicator.Outputs) != 1 || len(gotIndicator.Outputs[0].Values) != 1 {
 		t.Fatalf("unexpected indicator output: %+v", gotIndicator)
 	}
-	chartBars, _ := a.displayBars()
-	wantMA := sma(source(chartBars, ""), len(chartBars)-1, 5)
+	var wantMA float64
+	onMain(func() {
+		a.on(a.activeCell(), func() {
+			chartBars, _ := a.displayBars()
+			wantMA = sma(source(chartBars, ""), len(chartBars)-1, 5)
+		})
+	})
 	gotMA := gotIndicator.Outputs[0].Values[0].Value
 	if gotMA == nil || math.Abs(*gotMA-wantMA) > 1e-9 {
 		t.Fatalf("latest MA value = %v, want %v", gotMA, wantMA)
