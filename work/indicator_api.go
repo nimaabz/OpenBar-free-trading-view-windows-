@@ -141,9 +141,6 @@ func (a *application) handleAPIIndicators(w http.ResponseWriter, r *http.Request
 						out := apiIndOutput{Index: j, Name: plot.name, Values: make([]apiIndValue, 0, to-from)}
 						for barIndex := from; barIndex < to; barIndex++ {
 							valueIndex := barIndex
-							if k.script != nil {
-								valueIndex -= plotShift(s, j)
-							}
 							var value float64
 							if s != nil {
 								value = s.at(j, valueIndex)
