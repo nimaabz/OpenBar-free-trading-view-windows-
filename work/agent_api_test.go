@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image/png"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -166,6 +167,57 @@ func TestLocalAPIEndToEnd(t *testing.T) {
 	}
 	if len(st.Watchlist) == 0 || len(st.Indicators) != 1 || len(st.Compares) != 1 || st.Compares[0] != "ETHUSDT" {
 		t.Fatalf("unexpected /api/state lists: %+v", st)
+	}
+
+	// 1b. GET /api/indicators exposes the active indicator's latest value and history.
+	resp = doReq(http.MethodGet, "/api/indicators", "")
+	var indicatorResp struct {
+		Symbol     string `json:"symbol"`
+		Interval   string `json:"interval"`
+		BarCount   int    `json:"barCount"`
+		From       int    `json:"from"`
+		To         int    `json:"to"`
+		Indicators []struct {
+			ID      int64 `json:"id"`
+			Key     string `json:"key"`
+			Ready   bool   `json:"ready"`
+			Outputs []struct {
+				Name   string `json:"name"`
+				Values []struct {
+					Index int      `json:"index"`
+					Time  int64    `json:"time"`
+					Value *float64 `json:"value"`
+				} `json:"values"`
+			} `json:"outputs"`
+		} `json:"indicators"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&indicatorResp); err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || indicatorResp.Symbol != "BTCUSDT" || indicatorResp.Interval != "1h" || len(indicatorResp.Indicators) != 1 {
+		t.Fatalf("unexpected GET /api/indicators: status=%d response=%+v", resp.StatusCode, indicatorResp)
+	}
+	gotIndicator := indicatorResp.Indicators[0]
+	if gotIndicator.Key != "ma" || !gotIndicator.Ready || len(gotIndicator.Outputs) != 1 || len(gotIndicator.Outputs[0].Values) != 1 {
+		t.Fatalf("unexpected indicator output: %+v", gotIndicator)
+	}
+	chartBars, _ := a.displayBars()
+	wantMA := sma(source(chartBars, ""), len(chartBars)-1, 5)
+	gotMA := gotIndicator.Outputs[0].Values[0].Value
+	if gotMA == nil || math.Abs(*gotMA-wantMA) > 1e-9 {
+		t.Fatalf("latest MA value = %v, want %v", gotMA, wantMA)
+	}
+
+	// History mode returns a bounded chronological tail with timestamps.
+	resp = doReq(http.MethodGet, "/api/indicators?history=true&limit=10", "")
+	if err := json.NewDecoder(resp.Body).Decode(&indicatorResp); err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || indicatorResp.From != indicatorResp.BarCount-10 || indicatorResp.To != indicatorResp.BarCount ||
+		len(indicatorResp.Indicators) != 1 || len(indicatorResp.Indicators[0].Outputs) != 1 || len(indicatorResp.Indicators[0].Outputs[0].Values) != 10 {
+		t.Fatalf("unexpected indicator history response: status=%d response=%+v", resp.StatusCode, indicatorResp)
 	}
 
 	// 2. GET /api/bars?limit=10
